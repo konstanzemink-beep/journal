@@ -59,6 +59,19 @@
   .lb .n{position:absolute;top:calc(18px + env(safe-area-inset-top));left:18px;color:#bbb;font-size:14px}
   .bar{height:6px;background:#ece5d9;border-radius:3px;overflow:hidden;margin-top:8px}
   .bar div{height:100%;background:var(--accent);width:0;transition:width .2s}
+  .tabs{display:flex;background:#ece5d9;border-radius:999px;padding:4px;margin:0 0 16px;position:sticky;top:6px;z-index:10}
+  .tabs button{flex:1;border:0;background:none;padding:9px;border-radius:999px;font:inherit;color:var(--soft)}
+  .tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(60,40,20,.12)}
+  #q{width:100%;font:inherit;padding:11px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;margin-bottom:10px}
+  .years{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px}
+  .years button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font:inherit;font-size:15px;color:var(--soft)}
+  .years button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .mon{font:20px Georgia,serif;margin:18px 4px 8px;color:var(--accent)}
+  .aday{background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(60,40,20,.06)}
+  .aday .when{font-weight:600;font-size:15px}
+  .aday ul{margin:4px 0 6px;padding-left:18px;font-size:15px}
+  .aday .strip{margin-top:6px}
+  mark{background:#f6d9a8;border-radius:3px}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -98,6 +111,16 @@
 
   <!-- Neuer Tag -->
   <section id="app" hidden>
+    <nav class="tabs" id="tabs">
+      <button data-v="neu" class="on">Neuer Tag</button>
+      <button data-v="archiv">Archiv</button>
+    </nav>
+    <div id="viewArchiv" hidden>
+      <input id="q" type="search" placeholder="Suchen, z. B. Klara, Kino …">
+      <div class="years" id="years"></div>
+      <div id="archivList"></div>
+    </div>
+    <div id="viewNeu">
     <div class="card">
       <div class="row">
         <label class="f" for="date">Datum</label>
@@ -128,6 +151,7 @@
     <div class="card list">
       <h2>Zuletzt hinzugefügt</h2>
       <div id="entries"><p class="hint">Wird geladen …</p></div>
+    </div>
     </div>
   </section>
 </main>
@@ -435,24 +459,60 @@ function renderRueckblick(){
     html += `<div class="rb-year"><div class="y">vor ${ago} ${ago === 1 ? "Jahr" : "Jahren"}</div>
       <div class="when">${when}${near ? " · der nächste Eintrag" : ""}</div>
       ${lines.length ? `<ul>${lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
-      ${day.m.length ? `<div class="strip">${day.m.map((x, i) => `<button data-day="${day.d}" data-i="${i}" class="${x.k === "video" ? "vid" : ""}"><img alt="" data-rel="${esc(x.v || (x.k === "video" ? "" : x.f))}"></button>`).join("")}</div>` : ""}
+      ${strip(day)}
     </div>`;
   }
   $("#rbBody").innerHTML = (rbError ? `<p class="status err">${esc(rbError)}</p>` : "") + html || `<p class="hint">Rund um diesen Tag gibt es keine Erinnerungen. Blättere mit ‹ › zu einem anderen Tag.</p>`;
-  // Vorschaubilder nachladen, sobald sie sichtbar werden
-  const io = new IntersectionObserver(es => es.forEach(async e => {
-    if(!e.isIntersecting) return; io.unobserve(e.target);
-    const rel = e.target.dataset.rel; if(!rel) return;
-    const u = await fileUrl(rel); if(u) e.target.src = u;
-  }), {rootMargin: "200px"});
-  $("#rbBody").querySelectorAll("img[data-rel]").forEach(i => io.observe(i));
+  lazyThumbs($("#rbBody"));
 }
 $("#rbPrev").onclick = () => { rbOffset--; renderRueckblick(); };
 $("#rbNext").onclick = () => { rbOffset++; renderRueckblick(); };
 
+// Bilderleiste eines Tages; Vorschaubilder werden erst geladen, wenn sie ins Bild kommen
+const strip = day => day.m.length ? `<div class="strip">${day.m.map((x, i) => `<button data-day="${day.d}" data-i="${i}" class="${x.k === "video" ? "vid" : ""}"><img alt="" data-rel="${esc(x.v || (x.k === "video" ? "" : x.f))}"></button>`).join("")}</div>` : "";
+const io = new IntersectionObserver(es => es.forEach(async e => {
+  if(!e.isIntersecting) return; io.unobserve(e.target);
+  const rel = e.target.dataset.rel; if(!rel) return;
+  const u = await fileUrl(rel); if(u) e.target.src = u;
+}), {rootMargin: "300px"});
+const lazyThumbs = box => box.querySelectorAll("img[data-rel]").forEach(i => io.observe(i));
+
+// ---------- Archiv: alle Tage nach Jahr, mit Suche ----------
+let arYear = null;
+function renderArchiv(){
+  const map = allDays();
+  const all = [...map.values()].filter(d => d.m.length || Object.keys(d.t).length).sort((a, b) => a.d < b.d ? 1 : -1);
+  const years = [...new Set(all.map(d => d.d.slice(0, 4)))];
+  if(!arYear || !years.includes(arYear)) arYear = years[0];
+  const q = $("#q").value.trim().toLowerCase();
+  $("#years").hidden = !!q;
+  $("#years").innerHTML = years.map(y => `<button data-y="${y}" class="${y === arYear ? "on" : ""}">${y}</button>`).join("");
+  const days = q ? all.filter(d => Object.values(d.t).flat().join(" ").toLowerCase().includes(q)) : all.filter(d => d.d.startsWith(arYear));
+  const mark = s => { const t = esc(s); if(!q) return t; const i = t.toLowerCase().indexOf(esc(q)); return i < 0 ? t : t.slice(0, i) + "<mark>" + t.slice(i, i + esc(q).length) + "</mark>" + t.slice(i + esc(q).length); };
+  let html = q ? `<p class="hint">${days.length} Tage mit „${esc(q)}“</p>` : `<p class="hint">${days.length} Tage · ${days.reduce((a, d) => a + d.m.length, 0)} Fotos und Videos</p>`, mon = "";
+  for(const d of days){
+    const x = new Date(d.d + "T12:00"), key = d.d.slice(0, 7);
+    if(key !== mon){ mon = key; html += `<div class="mon">${MONATE[x.getMonth()]} ${x.getFullYear()}</div>`; }
+    const lines = Object.values(d.t).flat();
+    html += `<div class="aday"><div class="when">${x.toLocaleDateString("de-DE", {weekday: "long", day: "numeric", month: "long"})}</div>
+      ${lines.length ? `<ul>${lines.map(l => `<li>${mark(l)}</li>`).join("")}</ul>` : ""}${strip(d)}</div>`;
+  }
+  $("#archivList").innerHTML = html || `<p class="hint">Nichts gefunden.</p>`;
+  lazyThumbs($("#archivList"));
+}
+$("#years").onclick = e => { const y = e.target.dataset.y; if(!y) return; arYear = y; renderArchiv(); scrollTo(0, 0); };
+let qt; $("#q").oninput = () => { clearTimeout(qt); qt = setTimeout(renderArchiv, 250); };
+$("#tabs").onclick = e => {
+  const v = e.target.dataset.v; if(!v) return;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  $("#viewNeu").hidden = v !== "neu"; $("#viewArchiv").hidden = v !== "archiv";
+  if(v === "archiv") renderArchiv();
+  scrollTo(0, 0);
+};
+
 // Großansicht: Fotos und Videos eines Tages durchblättern
 let lbDay = null, lbI = 0;
-$("#rbBody").addEventListener("click", e => {
+$("#app").addEventListener("click", e => {
   const b = e.target.closest("button[data-day]"); if(!b) return;
   lbDay = allDays().get(b.dataset.day); lbI = +b.dataset.i; openLb();
 });
