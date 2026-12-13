@@ -232,10 +232,12 @@ async function readNew(){
 
 // Der alte Export ändert sich nie: einmal laden, dann auf dem Handy merken
 async function readOld(){
-  const c = localStorage.getItem("kj_daten");
-  if(c) return JSON.parse(c);
-  const list = parseList(await readText("daten.js"));
-  try { localStorage.setItem("kj_daten", JSON.stringify(list)); } catch {}
+  const c = JSON.parse(localStorage.getItem("kj_daten") || "[]");
+  if(c.length) return c;
+  const txt = await readText("daten.js");
+  if(!txt) throw new Error("daten.js wurde im Ordner nicht gefunden");
+  const list = parseList(txt);
+  if(list.length) try { localStorage.setItem("kj_daten", JSON.stringify(list)); } catch {}
   return list;
 }
 
@@ -394,7 +396,7 @@ function renderEntries(list){
 }
 
 // ---------- Rückblick „An diesem Tag“ ----------
-let OLD = [], NEW = [], rbOffset = 0;
+let OLD = [], NEW = [], rbOffset = 0, rbError = "";
 const MONATE = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 const pad = n => String(n).padStart(2, "0");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -436,7 +438,7 @@ function renderRueckblick(){
       ${day.m.length ? `<div class="strip">${day.m.map((x, i) => `<button data-day="${day.d}" data-i="${i}" class="${x.k === "video" ? "vid" : ""}"><img alt="" data-rel="${esc(x.v || (x.k === "video" ? "" : x.f))}"></button>`).join("")}</div>` : ""}
     </div>`;
   }
-  $("#rbBody").innerHTML = html || `<p class="hint">Rund um diesen Tag gibt es keine Erinnerungen. Blättere mit ‹ › zu einem anderen Tag.</p>`;
+  $("#rbBody").innerHTML = (rbError ? `<p class="status err">${esc(rbError)}</p>` : "") + html || `<p class="hint">Rund um diesen Tag gibt es keine Erinnerungen. Blättere mit ‹ › zu einem anderen Tag.</p>`;
   // Vorschaubilder nachladen, sobald sie sichtbar werden
   const io = new IntersectionObserver(es => es.forEach(async e => {
     if(!e.isIntersecting) return; io.unobserve(e.target);
@@ -489,7 +491,7 @@ $("#saveSetup").onclick = () => {
   localStorage.setItem("kj_folder", $("#folder").value.trim() || DEFAULT_FOLDER);
   start();
 };
-$("#logout").onclick = () => { localStorage.removeItem("kj_tok"); start(); };
+$("#logout").onclick = () => { localStorage.removeItem("kj_tok"); localStorage.removeItem("kj_daten"); start(); };
 $("#loginBtn").onclick = login;
 
 // ---------- Start ----------
@@ -501,7 +503,7 @@ async function start(){
   $("#date").value = today();
   try { NEW = await readNew(); renderEntries(NEW); }
   catch(e){ $("#entries").innerHTML = ""; setStatus(e.message + " – stimmt der Ordner in den Einstellungen?", "err"); }
-  try { OLD = await readOld(); } catch { OLD = []; }
+  try { OLD = await readOld(); } catch(e){ OLD = []; rbError = "Die alten Tage konnten nicht geladen werden: " + e.message; }
   renderRueckblick();
 }
 start();
