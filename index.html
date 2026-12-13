@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b5654a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Journal</title>
+<style>
+  :root{--paper:#f7f3ec;--card:#fffdf9;--ink:#2b2622;--soft:#7a6f66;--line:#e6ddd0;--accent:#b5654a;--accent-soft:#f1dfd6;--ok:#4f7a52;--err:#a33b2b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  h1,h2{font-family:Georgia,"Iowan Old Style",serif;font-weight:normal}
+  header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 4px;max-width:560px;margin:0 auto}
+  header h1{margin:0;font-size:28px}
+  header button{background:none;border:0;color:var(--soft);font-size:22px;padding:6px}
+  main{max-width:560px;margin:0 auto;padding:8px 16px 40px}
+  .card{background:var(--card);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(60,40,20,.06),0 6px 20px rgba(60,40,20,.06);margin-bottom:16px}
+  label.f{display:block;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin:0 0 6px}
+  input[type=date],input[type=text],textarea{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+  textarea{min-height:120px;resize:vertical}
+  .row{margin-bottom:18px}
+  .btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-weight:600;background:var(--accent);color:#fff;cursor:pointer}
+  .btn:disabled{opacity:.5}
+  .btn.ghost{background:var(--card);color:var(--accent);border:1.5px dashed var(--accent);font-weight:500}
+  .hint{color:var(--soft);font-size:14px;margin:6px 0 0}
+  .pics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .pics div{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#ece5d9}
+  .pics img{width:100%;height:100%;object-fit:cover}
+  .pics button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:16px;line-height:1}
+  .status{margin:14px 0 0;font-size:15px;text-align:center;min-height:22px}
+  .status.ok{color:var(--ok)} .status.err{color:var(--err)}
+  .list h2{font-size:20px;margin:6px 0 10px}
+  .entry{display:flex;gap:12px;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0}
+  .entry .d{font-weight:600}
+  .entry .t{color:var(--soft);font-size:15px;white-space:pre-line}
+  .entry button{background:none;border:0;color:var(--soft);font-size:14px;text-decoration:underline;flex:none}
+  .center{text-align:center}
+  code{background:#ece5d9;padding:2px 6px;border-radius:6px;font-size:14px;word-break:break-all}
+  .pics video{width:100%;height:100%;object-fit:cover}
+  .vid::after{content:"▶";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:26px;text-shadow:0 2px 6px rgba(0,0,0,.6);pointer-events:none}
+  .rb-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .rb-head h2{font-size:20px;margin:0;text-align:center;flex:1}
+  .rb-head h2 small{display:block;font:13px "Segoe UI",system-ui,sans-serif;color:var(--soft)}
+  .rb-head button{background:none;border:0;font-size:26px;color:var(--accent);padding:2px 12px}
+  .rb-year{border-top:1px solid var(--line);padding:12px 0 4px;margin-top:10px}
+  .rb-year .y{font:18px Georgia,serif;color:var(--accent)}
+  .rb-year .when{font-size:13px;color:var(--soft)}
+  .rb-year ul{margin:6px 0;padding-left:18px;font-size:15px}
+  .strip{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+  .strip button{flex:0 0 31%;aspect-ratio:1;border:0;padding:0;border-radius:8px;overflow:hidden;background:#ece5d9;position:relative;scroll-snap-align:start}
+  .strip img{width:100%;height:100%;object-fit:cover;display:block}
+  .lb{position:fixed;inset:0;background:rgba(20,16,12,.96);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+  .lb img,.lb video{max-width:100%;max-height:78vh;border-radius:6px}
+  .lb .cap{color:#efe7dc;text-align:center;margin-top:12px;font-size:15px}
+  .lb .x{position:absolute;top:calc(10px + env(safe-area-inset-top));right:14px;background:none;border:0;color:#fff;font-size:34px}
+  .lb .n{position:absolute;top:calc(18px + env(safe-area-inset-top));left:18px;color:#bbb;font-size:14px}
+  .bar{height:6px;background:#ece5d9;border-radius:3px;overflow:hidden;margin-top:8px}
+  .bar div{height:100%;background:var(--accent);width:0;transition:width .2s}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>Journal</h1>
+  <button id="settingsBtn" title="Einstellungen" aria-label="Einstellungen">⚙</button>
+</header>
+<main>
+
+  <!-- Einrichtung -->
+  <section id="setup" class="card" hidden>
+    <h2>Einrichten</h2>
+    <div class="row">
+      <label class="f" for="clientId">Anwendungs-ID (Client-ID) von Microsoft</label>
+      <input id="clientId" type="text" placeholder="z. B. 1a2b3c4d-…" autocomplete="off">
+      <p class="hint">Steht nach der App-Registrierung bei Microsoft auf der Übersichtsseite.</p>
+    </div>
+    <div class="row">
+      <label class="f" for="folder">Ordner in deinem OneDrive</label>
+      <input id="folder" type="text" autocomplete="off">
+      <p class="hint">Der Ordner, in dem <code>Erinnerungen.html</code> liegt.</p>
+    </div>
+    <div class="row">
+      <label class="f">Umleitungs-URI für die Registrierung</label>
+      <code id="redirect"></code>
+    </div>
+    <button class="btn" id="saveSetup">Speichern</button>
+    <button class="btn ghost" id="logout" style="margin-top:10px">Abmelden</button>
+  </section>
+
+  <!-- Anmelden -->
+  <section id="loginBox" class="card center" hidden>
+    <p>Melde dich einmal mit deinem Microsoft-Konto an, damit das Journal in dein OneDrive speichern kann.</p>
+    <button class="btn" id="loginBtn">Mit Microsoft anmelden</button>
+  </section>
+
+  <!-- Neuer Tag -->
+  <section id="app" hidden>
+    <div class="card">
+      <div class="row">
+        <label class="f" for="date">Datum</label>
+        <input id="date" type="date">
+      </div>
+      <div class="row">
+        <label class="f">Fotos und Videos</label>
+        <button class="btn ghost" id="pickBtn">＋ Aus der Galerie wählen</button>
+        <input id="file" type="file" accept="image/*,video/*" multiple hidden>
+        <div class="pics" id="pics"></div>
+      </div>
+      <div class="row">
+        <label class="f" for="text">Was war heute schön?</label>
+        <textarea id="text" placeholder="Jede Zeile wird ein eigener Punkt"></textarea>
+      </div>
+      <button class="btn" id="saveBtn">Speichern</button>
+      <p class="status" id="status"></p>
+      <div class="bar" id="bar" hidden><div></div></div>
+    </div>
+    <div class="card" id="rueckblick">
+      <div class="rb-head">
+        <button id="rbPrev" aria-label="Vortag">‹</button>
+        <h2>An diesem Tag<small id="rbDate"></small></h2>
+        <button id="rbNext" aria-label="Folgetag">›</button>
+      </div>
+      <div id="rbBody"><p class="hint">Wird geladen …</p></div>
+    </div>
+    <div class="card list">
+      <h2>Zuletzt hinzugefügt</h2>
+      <div id="entries"><p class="hint">Wird geladen …</p></div>
+    </div>
+  </section>
+</main>
+
+<div class="lb" id="lb" hidden>
+  <span class="n" id="lbN"></span>
+  <button class="x" id="lbX" aria-label="Schließen">×</button>
+  <div id="lbMedia"></div>
+  <div class="cap" id="lbCap"></div>
+</div>
+
+<script>
+// ---------- Grundeinstellungen ----------
+const AUTH = "https://login.microsoftonline.com/consumers/oauth2/v2.0";
+const SCOPE = "offline_access Files.ReadWrite";
+const GRAPH = "https://graph.microsoft.com/v1.0/me/drive/root:";
+const DEFAULT_FOLDER = "Documents/Claude/Journal/Erinnerungsarchiv";
+const REDIRECT = location.origin + location.pathname;
+const cfg = {
+  get client(){ return localStorage.getItem("kj_client") || ""; },
+  get folder(){ return (localStorage.getItem("kj_folder") || DEFAULT_FOLDER).replace(/^\/+|\/+$/g, ""); },
+};
+const $ = s => document.querySelector(s);
+const show = id => ["setup","loginBox","app"].forEach(x => $("#"+x).hidden = x !== id);
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+
+// ---------- Anmeldung (OAuth mit PKCE, ohne fremde Bibliotheken) ----------
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const rnd = n => b64url(crypto.getRandomValues(new Uint8Array(n)));
+
+async function login(){
+  const verifier = rnd(48), state = rnd(16);
+  sessionStorage.setItem("kj_verifier", verifier);
+  sessionStorage.setItem("kj_state", state);
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  const p = new URLSearchParams({client_id: cfg.client, response_type: "code", redirect_uri: REDIRECT,
+    scope: SCOPE, code_challenge: challenge, code_challenge_method: "S256", state, response_mode: "query"});
+  location.href = `${AUTH}/authorize?${p}`;
+}
+
+async function tokenRequest(params){
+  const r = await fetch(`${AUTH}/token`, {method: "POST",
+    headers: {"Content-Type": "application/x-www-form-urlencoded"},
+    body: new URLSearchParams({client_id: cfg.client, scope: SCOPE, ...params})});
+  const j = await r.json();
+  if(!r.ok) throw new Error(j.error_description || j.error || "Anmeldung fehlgeschlagen");
+  localStorage.setItem("kj_tok", JSON.stringify({at: j.access_token, rt: j.refresh_token || params.refresh_token, exp: Date.now() + j.expires_in * 1000}));
+}
+
+async function handleRedirect(){
+  const q = new URLSearchParams(location.search);
+  if(!q.has("code") && !q.has("error")) return;
+  history.replaceState(null, "", REDIRECT);
+  if(q.has("error")) throw new Error(q.get("error_description") || q.get("error"));
+  if(q.get("state") !== sessionStorage.getItem("kj_state")) throw new Error("Anmeldung ungültig, bitte erneut versuchen.");
+  await tokenRequest({grant_type: "authorization_code", code: q.get("code"), redirect_uri: REDIRECT,
+    code_verifier: sessionStorage.getItem("kj_verifier")});
+}
+
+async function accessToken(){
+  const t = JSON.parse(localStorage.getItem("kj_tok") || "null");
+  if(!t) return null;
+  if(t.exp - Date.now() > 120000) return t.at;
+  try { await tokenRequest({grant_type: "refresh_token", refresh_token: t.rt}); return JSON.parse(localStorage.getItem("kj_tok")).at; }
+  catch { localStorage.removeItem("kj_tok"); return null; }
+}
+
+// ---------- OneDrive ----------
+const enc = path => path.split("/").map(encodeURIComponent).join("/");
+async function graph(method, rel, body, type, suffix){
+  const at = await accessToken();
+  if(!at){ await login(); throw new Error("Anmeldung nötig"); }
+  const url = `${GRAPH}/${enc(cfg.folder + "/" + rel)}${suffix || (body !== undefined ? ":/content" : "")}`;
+  const headers = {Authorization: "Bearer " + at};
+  if(type) headers["Content-Type"] = type;
+  return fetch(url, {method, headers, body});
+}
+
+// Download-Adresse einer Datei (gilt ca. 1 Stunde)
+const urlCache = new Map();
+async function fileUrl(rel){
+  if(urlCache.has(rel)) return urlCache.get(rel);
+  const p = graph("GET", rel).then(r => r.ok ? r.json() : null).then(j => j && j["@microsoft.graph.downloadUrl"]).catch(() => null);
+  urlCache.set(rel, p);
+  return p;
+}
+async function readText(rel){
+  const u = await fileUrl(rel);
+  urlCache.delete(rel);
+  if(!u) return null;
+  return (await fetch(u, {cache: "no-store"})).text();
+}
+const parseList = txt => { if(!txt) return []; const a = txt.indexOf("["), b = txt.lastIndexOf("]"); return a < 0 ? [] : JSON.parse(txt.slice(a, b + 1)); };
+
+async function readNew(){
+  const r = await graph("GET", "neue-tage.js");
+  if(r.status === 404) return [];
+  if(!r.ok) throw new Error("Konnte neue-tage.js nicht lesen (" + r.status + ")");
+  const meta = await r.json();
+  return parseList(await (await fetch(meta["@microsoft.graph.downloadUrl"], {cache: "no-store"})).text());
+}
+
+// Der alte Export ändert sich nie: einmal laden, dann auf dem Handy merken
+async function readOld(){
+  const c = localStorage.getItem("kj_daten");
+  if(c) return JSON.parse(c);
+  const list = parseList(await readText("daten.js"));
+  try { localStorage.setItem("kj_daten", JSON.stringify(list)); } catch {}
+  return list;
+}
+
+async function writeNew(list){
+  list.sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : x.id - y.id);
+  const body = "// Neue Tage aus der Journal-App. Bitte nicht von Hand bearbeiten.\nwindow.JOURNAL_NEU = " + JSON.stringify(list, null, 1) + ";\n";
+  const r = await graph("PUT", "neue-tage.js", body, "text/javascript");
+  if(!r.ok) throw new Error("Konnte neue-tage.js nicht speichern (" + r.status + ")");
+}
+
+// Kleine Dateien in einem Stück, große (Videos) in Teilen mit Fortschritt
+async function upload(rel, blob, progress = () => {}){
+  if(blob.size <= 4 * 1024 * 1024){
+    const r = await graph("PUT", rel, blob, blob.type || "application/octet-stream");
+    if(!r.ok) throw new Error("Upload fehlgeschlagen: " + rel + " (" + r.status + ")");
+    progress(1); return;
+  }
+  // Zielordner anlegen, falls es ihn noch nicht gibt (vorhandene bleiben unberührt)
+  // (rel ist z. B. medien/2027/datei.mp4; "medien" selbst gibt es immer)
+  const parts = rel.split("/").slice(0, -1);
+  if(parts.length > 1)
+    await graph("POST", parts.slice(0, -1).join("/"), JSON.stringify({name: parts.at(-1), folder: {}, "@microsoft.graph.conflictBehavior": "fail"}),
+      "application/json", ":/children").catch(() => {});
+  const s = await graph("POST", rel, JSON.stringify({item: {"@microsoft.graph.conflictBehavior": "replace"}}), "application/json", ":/createUploadSession");
+  if(!s.ok) throw new Error("Upload konnte nicht starten (" + s.status + ")");
+  const {uploadUrl} = await s.json();
+  const CHUNK = 320 * 1024 * 16; // 5 MB, muss ein Vielfaches von 320 KB sein
+  for(let start = 0; start < blob.size; start += CHUNK){
+    const end = Math.min(start + CHUNK, blob.size);
+    let r, tries = 0;
+    do {
+      r = await fetch(uploadUrl, {method: "PUT", body: blob.slice(start, end),
+        headers: {"Content-Range": `bytes ${start}-${end - 1}/${blob.size}`}}).catch(() => null);
+    } while((!r || r.status >= 500) && ++tries < 3);
+    if(!r || !r.ok) throw new Error("Upload abgebrochen bei " + Math.round(start / blob.size * 100) + " %");
+    progress(end / blob.size);
+  }
+}
+
+// ---------- Fotos ----------
+let picked = [];
+function renderPics(){
+  $("#pics").innerHTML = "";
+  picked.forEach((f, i) => {
+    const div = document.createElement("div");
+    const isVid = f.file && f.file.type.startsWith("video");
+    const img = document.createElement(isVid ? "video" : "img");
+    if(isVid){ img.muted = true; img.playsInline = true; img.preload = "metadata"; div.className = "vid"; }
+    img.src = f.url;
+    const x = document.createElement("button");
+    x.textContent = "×"; x.ariaLabel = "Foto entfernen";
+    x.onclick = () => { URL.revokeObjectURL(f.url); picked.splice(i, 1); renderPics(); };
+    div.append(img, x); $("#pics").append(div);
+  });
+}
+$("#pickBtn").onclick = () => $("#file").click();
+$("#file").onchange = e => {
+  for(const file of e.target.files) picked.push({file, url: URL.createObjectURL(file)});
+  e.target.value = ""; renderPics();
+};
+
+// Standbild aus einem Video (nach ca. 1 Sekunde)
+function videoFrame(file){
+  return new Promise((res, rej) => {
+    const v = document.createElement("video"), url = URL.createObjectURL(file);
+    const done = x => { URL.revokeObjectURL(url); x instanceof Error ? rej(x) : res(x); };
+    setTimeout(() => done(new Error("Zeitüberschreitung")), 15000);
+    v.muted = true; v.playsInline = true; v.preload = "auto";
+    v.onloadedmetadata = () => { v.currentTime = Math.min(1, (v.duration || 2) / 2); };
+    v.onseeked = () => createImageBitmap(v).then(done, done);
+    v.onerror = () => done(new Error("Video nicht lesbar"));
+    v.src = url;
+  });
+}
+
+async function thumbnail(file, max = 640){
+  const bmp = file.type.startsWith("video") ? await videoFrame(file) : await createImageBitmap(file, {imageOrientation: "from-image"});
+  const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise(res => c.toBlob(res, "image/jpeg", 0.82));
+}
+
+// ---------- Speichern ----------
+function setStatus(msg, kind = ""){ const s = $("#status"); s.textContent = msg; s.className = "status " + kind; }
+
+$("#saveBtn").onclick = async () => {
+  const d = $("#date").value;
+  const lines = $("#text").value.split("\n").map(s => s.trim()).filter(Boolean);
+  if(!d) return setStatus("Bitte ein Datum wählen.", "err");
+  if(!lines.length && !picked.length) return setStatus("Bitte ein Foto oder einen Text hinzufügen.", "err");
+  $("#saveBtn").disabled = true;
+  try{
+    const id = Date.now(), year = d.slice(0, 4), media = [];
+    for(let i = 0; i < picked.length; i++){
+      const f = picked[i].file, isVid = f.type.startsWith("video");
+      const what = `${isVid ? "Video" : "Foto"} ${i + 1} von ${picked.length}`;
+      setStatus(`${what} wird hochgeladen …`);
+      const ext = (f.name.match(/\.(\w+)$/) || [, isVid ? "mp4" : "jpg"])[1].toLowerCase();
+      const base = `${d}_app_${id}_${i + 1}`;
+      const entry = {k: isVid ? "video" : "image", f: `medien/${year}/${base}.${ext}`};
+      $("#bar").hidden = false;
+      await upload(entry.f, f, p => {
+        $("#bar div").style.width = Math.round((i + p) / picked.length * 100) + "%";
+        if(isVid) setStatus(`${what} wird hochgeladen … ${Math.round(p * 100)} %`);
+      });
+      try { await upload(`vorschau/${year}/${base}.jpg`, await thumbnail(f)); entry.v = `vorschau/${year}/${base}.jpg`; }
+      catch { /* ohne Vorschau zeigt das Archiv das Original */ }
+      media.push(entry);
+    }
+    setStatus("Eintrag wird gespeichert …");
+    const list = await readNew();
+    list.push({id, d, t: lines.length ? {toll: lines} : {}, m: media});
+    await writeNew(list);
+    picked.forEach(p => URL.revokeObjectURL(p.url)); picked = []; renderPics();
+    $("#text").value = ""; $("#date").value = today();
+    setStatus("Gespeichert ✓", "ok");
+    NEW = list; renderEntries(list); renderRueckblick();
+  }catch(e){
+    setStatus(e.message, "err");
+  }finally{
+    $("#saveBtn").disabled = false;
+    $("#bar").hidden = true; $("#bar div").style.width = "0";
+  }
+};
+
+// ---------- Liste und Löschen ----------
+function renderEntries(list){
+  const box = $("#entries");
+  if(!list.length){ box.innerHTML = '<p class="hint">Noch keine neuen Tage.</p>'; return; }
+  box.innerHTML = "";
+  [...list].sort((a, b) => b.d < a.d ? -1 : b.d > a.d ? 1 : b.id - a.id).slice(0, 15).forEach(e => {
+    const row = document.createElement("div"); row.className = "entry";
+    const info = document.createElement("div");
+    const dt = new Date(e.d + "T12:00").toLocaleDateString("de-DE", {weekday: "short", day: "numeric", month: "long", year: "numeric"});
+    info.innerHTML = `<div class="d"></div><div class="t"></div>`;
+    const nV = e.m.filter(m => m.k === "video").length, nF = e.m.length - nV;
+    const cnt = [nF && `${nF} Foto${nF > 1 ? "s" : ""}`, nV && `${nV} Video${nV > 1 ? "s" : ""}`].filter(Boolean).join(", ");
+    info.querySelector(".d").textContent = dt + (cnt ? " · " + cnt : "");
+    info.querySelector(".t").textContent = Object.values(e.t).flat().join("\n");
+    const del = document.createElement("button"); del.textContent = "Löschen";
+    del.onclick = async () => {
+      if(!confirm("Diesen Eintrag mit seinen Fotos löschen?")) return;
+      try{
+        setStatus("Wird gelöscht …");
+        const cur = await readNew();
+        const hit = cur.find(x => x.id === e.id);
+        for(const m of (hit ? hit.m : [])) for(const p of [m.f, m.v].filter(Boolean)) await graph("DELETE", p);
+        const rest = cur.filter(x => x.id !== e.id);
+        await writeNew(rest); NEW = rest; renderEntries(rest); renderRueckblick(); setStatus("Gelöscht.", "ok");
+      }catch(err){ setStatus(err.message, "err"); }
+    };
+    row.append(info, del); box.append(row);
+  });
+}
+
+// ---------- Rückblick „An diesem Tag“ ----------
+let OLD = [], NEW = [], rbOffset = 0;
+const MONATE = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const pad = n => String(n).padStart(2, "0");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function allDays(){
+  const map = new Map();
+  for(const d of [...OLD, ...NEW]){
+    const x = map.get(d.d);
+    if(!x){ map.set(d.d, {d: d.d, t: {...d.t}, m: [...(d.m || [])]}); continue; }
+    for(const [k, v] of Object.entries(d.t || {})) x.t[k] = [...(x.t[k] || []), ...v];
+    x.m.push(...(d.m || []));
+  }
+  return map;
+}
+
+function renderRueckblick(){
+  const base = new Date(); base.setDate(base.getDate() + rbOffset);
+  const m = base.getMonth(), t = base.getDate(), md = `${pad(m + 1)}-${pad(t)}`;
+  $("#rbDate").textContent = `${t}. ${MONATE[m]}`;
+  const map = allDays();
+  const years = [...new Set([...map.keys()].map(d => +d.slice(0, 4)))].filter(y => y < base.getFullYear()).sort((a, b) => b - a);
+  let html = "";
+  for(const y of years){
+    let day = map.get(`${y}-${md}`), near = false;
+    if(!day){
+      // sonst der nächste Eintrag höchstens 3 Tage daneben
+      for(const off of [1, -1, 2, -2, 3, -3]){
+        const x = new Date(y, m, t + off), k = `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
+        if(map.has(k) && (map.get(k).m.length || Object.keys(map.get(k).t).length)){ day = map.get(k); near = true; break; }
+      }
+    }
+    if(!day || (!day.m.length && !Object.keys(day.t).length)) continue;
+    const ago = base.getFullYear() - y;
+    const when = new Date(day.d + "T12:00").toLocaleDateString("de-DE", {weekday: "long", day: "numeric", month: "long", year: "numeric"});
+    const lines = Object.values(day.t).flat();
+    html += `<div class="rb-year"><div class="y">vor ${ago} ${ago === 1 ? "Jahr" : "Jahren"}</div>
+      <div class="when">${when}${near ? " · der nächste Eintrag" : ""}</div>
+      ${lines.length ? `<ul>${lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
+      ${day.m.length ? `<div class="strip">${day.m.map((x, i) => `<button data-day="${day.d}" data-i="${i}" class="${x.k === "video" ? "vid" : ""}"><img alt="" data-rel="${esc(x.v || (x.k === "video" ? "" : x.f))}"></button>`).join("")}</div>` : ""}
+    </div>`;
+  }
+  $("#rbBody").innerHTML = html || `<p class="hint">Rund um diesen Tag gibt es keine Erinnerungen. Blättere mit ‹ › zu einem anderen Tag.</p>`;
+  // Vorschaubilder nachladen, sobald sie sichtbar werden
+  const io = new IntersectionObserver(es => es.forEach(async e => {
+    if(!e.isIntersecting) return; io.unobserve(e.target);
+    const rel = e.target.dataset.rel; if(!rel) return;
+    const u = await fileUrl(rel); if(u) e.target.src = u;
+  }), {rootMargin: "200px"});
+  $("#rbBody").querySelectorAll("img[data-rel]").forEach(i => io.observe(i));
+}
+$("#rbPrev").onclick = () => { rbOffset--; renderRueckblick(); };
+$("#rbNext").onclick = () => { rbOffset++; renderRueckblick(); };
+
+// Großansicht: Fotos und Videos eines Tages durchblättern
+let lbDay = null, lbI = 0;
+$("#rbBody").addEventListener("click", e => {
+  const b = e.target.closest("button[data-day]"); if(!b) return;
+  lbDay = allDays().get(b.dataset.day); lbI = +b.dataset.i; openLb();
+});
+async function openLb(){
+  const m = lbDay.m[lbI];
+  $("#lb").hidden = false;
+  $("#lbN").textContent = `${lbI + 1} / ${lbDay.m.length}`;
+  $("#lbCap").textContent = new Date(lbDay.d + "T12:00").toLocaleDateString("de-DE", {day: "numeric", month: "long", year: "numeric"});
+  $("#lbMedia").innerHTML = `<p class="hint">Wird geladen …</p>`;
+  const u = await fileUrl(m.f);
+  if(lbDay.m[lbI] !== m) return;
+  $("#lbMedia").innerHTML = !u ? `<p class="hint">Datei nicht gefunden.</p>`
+    : m.k === "video" ? `<video src="${u}" controls autoplay playsinline></video>` : `<img src="${u}" alt="">`;
+}
+function closeLb(){ $("#lb").hidden = true; $("#lbMedia").innerHTML = ""; }
+$("#lbX").onclick = closeLb;
+$("#lb").onclick = e => { if(e.target.id === "lb") closeLb(); };
+let tx = null;
+$("#lb").addEventListener("touchstart", e => tx = e.touches[0].clientX, {passive: true});
+$("#lb").addEventListener("touchend", e => {
+  if(tx === null) return; const dx = e.changedTouches[0].clientX - tx; tx = null;
+  if(Math.abs(dx) < 50 || lbDay.m.length < 2) return;
+  lbI = (lbI + (dx < 0 ? 1 : -1) + lbDay.m.length) % lbDay.m.length; openLb();
+});
+
+// ---------- Einstellungen ----------
+function openSetup(){
+  $("#clientId").value = cfg.client;
+  $("#folder").value = cfg.folder;
+  $("#redirect").textContent = REDIRECT;
+  show("setup");
+}
+$("#settingsBtn").onclick = openSetup;
+$("#saveSetup").onclick = () => {
+  localStorage.setItem("kj_client", $("#clientId").value.trim());
+  localStorage.setItem("kj_folder", $("#folder").value.trim() || DEFAULT_FOLDER);
+  start();
+};
+$("#logout").onclick = () => { localStorage.removeItem("kj_tok"); start(); };
+$("#loginBtn").onclick = login;
+
+// ---------- Start ----------
+async function start(){
+  if(!cfg.client) return openSetup();
+  try { await handleRedirect(); } catch(e){ show("loginBox"); alert(e.message); return; }
+  if(!(await accessToken())) return show("loginBox");
+  show("app");
+  $("#date").value = today();
+  try { NEW = await readNew(); renderEntries(NEW); }
+  catch(e){ $("#entries").innerHTML = ""; setStatus(e.message + " – stimmt der Ordner in den Einstellungen?", "err"); }
+  try { OLD = await readOld(); } catch { OLD = []; }
+  renderRueckblick();
+}
+start();
+</script>
+</body>
+</html>
